@@ -1,0 +1,6 @@
+node_modules
+dist
+.env
+*.log
+tsconfig.tsbuildinfo
+public/videos/벌.mov

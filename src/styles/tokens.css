@@ -1,0 +1,17 @@
+:root {
+  --color-bg-primary: #f8f9fa;
+  --color-bg-secondary: #ffffff;
+  --color-text-primary: #2d3436;
+  --color-text-secondary: #636e72;
+  --color-subtle: #dfe6e9;
+  --color-highlight: #ff6b6b;
+  --color-accent: #74b9ff;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --shadow-soft: 0 10px 30px rgba(45, 52, 54, 0.12);
+}
