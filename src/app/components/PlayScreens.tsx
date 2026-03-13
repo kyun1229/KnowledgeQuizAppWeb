@@ -2,7 +2,7 @@
 import type { GamePhase } from "../../lib/game/gameSessionProvider";
 
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatMessages } from "./ChatMessages";
 import { toKoreanCategoryLabel } from "../../lib/constants/categoryLabels";
 import { audioManager } from "../../lib/function/audioManager";
@@ -60,21 +60,26 @@ function DifficultyIntro({
 }) {
   const doneRef = useRef(false);
   const videoHostRef = useRef<HTMLDivElement | null>(null);
+  const onFinishedRef = useRef(onFinished);
   const level = normalizeDifficulty(difficulty);
   const videoSrc = VIDEO_INTRO_BY_DIFFICULTY[level];
   const isExpert = level === "expert";
   const isNormal = level === "normal";
   const [preloadedVideo, setPreloadedVideo] = useState<HTMLVideoElement | null>(null);
 
-  const finishOnce = () => {
+  useEffect(() => {
+    onFinishedRef.current = onFinished;
+  }, [onFinished]);
+
+  const finishOnce = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
-    onFinished();
-  };
+    onFinishedRef.current();
+  }, []);
 
   useEffect(() => {
     doneRef.current = false;
-  }, [level, onFinished]);
+  }, [level]);
 
   useEffect(() => {
     if (!videoSrc) {

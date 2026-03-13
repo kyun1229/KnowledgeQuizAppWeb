@@ -316,6 +316,7 @@ export function App() {
   const prevPlayingTimeLeftRef = useRef<number | null>(null);
   const tickQuizIndexRef = useRef<number>(-1);
   const playedFeedbackSfxKeyRef = useRef("");
+  const multiIntroAckKeyRef = useRef("");
   const prevQuizIndexRef = useRef<number>(-1);
   const prevPhaseRef = useRef<"loading" | "countdown" | "intro" | "playing" | "showAnswer" | "finished">("loading");
   const pendingSavedToggleIdsRef = useRef<Set<string>>(new Set());
@@ -919,6 +920,43 @@ export function App() {
     };
   }, [playContext?.mode, playContext?.roomId, screen]);
 
+  const handlePlayIntroFinished = useCallback(() => {
+    if (playContext?.mode === "multi") {
+      const roomKey = playContext.roomId ?? "";
+      const quizId = currentQuiz?.id ? String(currentQuiz.id) : "";
+      const introAckKey = `${roomKey}:${currentQuizIndex}:${quizId}`;
+      if (multiIntroAckKeyRef.current === introAckKey) {
+        return;
+      }
+      multiIntroAckKeyRef.current = introAckKey;
+      patchPlaySession({
+        canSkip: true,
+        canHint: true,
+        submittingAnswer: false,
+        submittingSkip: false,
+        submittingHint: false,
+        hintRevealed: false,
+      });
+      dispatchGameEvent({ type: "sync_message", message: "Waiting for other players to finish intro...", nextPending: true });
+      dispatchMultiCommand({ type: "quiz_displayed" });
+      void refreshMultiVoteProgress();
+      return;
+    }
+
+    dispatchGameEvent({ type: "reset_votes" });
+    dispatchGameEvent({ type: "intro_finished" });
+    queueTtsForQuiz(currentQuizIndex);
+  }, [
+    currentQuiz?.id,
+    currentQuizIndex,
+    dispatchGameEvent,
+    patchPlaySession,
+    playContext?.mode,
+    playContext?.roomId,
+    queueTtsForQuiz,
+    refreshMultiVoteProgress,
+  ]);
+
   const handleLogout = async () => {
     if (supabase) await supabase.auth.signOut();
     setScreen("auth");
@@ -1407,25 +1445,7 @@ export function App() {
                   : "방장 진행 대기"
                 : "다음 문제"
             }
-            onIntroFinished={() => {
-              if (playContext?.mode === "multi") {
-                patchPlaySession({
-                  canSkip: true,
-                  canHint: true,
-                  submittingAnswer: false,
-                  submittingSkip: false,
-                  submittingHint: false,
-                  hintRevealed: false,
-                });
-                dispatchGameEvent({ type: "sync_message", message: "다른 플레이어 인트로 완료를 기다리는 중...", nextPending: true });
-                dispatchMultiCommand({ type: "quiz_displayed" });
-                void refreshMultiVoteProgress();
-              } else {
-                dispatchGameEvent({ type: "reset_votes" });
-                dispatchGameEvent({ type: "intro_finished" });
-                queueTtsForQuiz(currentQuizIndex);
-              }
-            }}
+            onIntroFinished={handlePlayIntroFinished}
             onExit={() => setConfirmExitPlaying(true)}
             allowChatDuringFeedback={true}
           />
